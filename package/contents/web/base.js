@@ -12,7 +12,7 @@ const canvas = document.getElementById('bild'), ctx = canvas.getContext('2d', { 
 const view = { cw: 0, ch: 0, dpr: 1, zoom: 1 };           // cw und ch: Größe der Szene, dpr: Gerätepixel je Einheit
 
 /* Einstellungen, wie sie auch im Dialog von Plasma stehen */
-const Opts = { fps: 60, fill: 45, jets: 8, blobs: true, octo: true, mix: 40, mouse: true };
+const Opts = { fps: 60, fill: 45, jets: 8, blobs: true, octo: true, mix: 25, mouse: true };
 
 /* ---- Farben ---- */
 const COLORS = ['#19d3fa', '#d91bb8', '#ffe01b', '#ff8412', '#2350f5', '#4fd12c', '#e8152d', '#7f2ee6'];      // nur satte Farben, blasse würden alles ausbleichen
