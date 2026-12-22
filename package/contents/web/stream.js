@@ -1,6 +1,7 @@
 /* Farbstrahl im freien Fall, aus dem Spiel „Platsch“ (paint.js). */
 const FALL_G = 1000;
 class Stream {
+  static rough = 1;                                       // bei sehr vielen Strahlen werden die Umrisse gröber gezeichnet, 1 bis 6
   constructor(x, y0, y1, w, c, v0 = 300) { this.x = x; this.y0 = y0; this.y1 = y1; this.w = w; this.c = c; this.v0 = v0; this.head = this.tail = y0; this.vh = this.vt = v0; this.on = true; this.f = rand(0, 6); }
   get paint() { return this.far ? 'rgb(' + channels(ink(this.c)).map((v, i) => Math.round(lerp([38, 22, 84][i], v, .45))).join() + ')' : ink(this.c); }   // ferne Strahlen sind dunkler
   get landed() { return this.head >= this.y1; }
@@ -38,7 +39,7 @@ class Stream {
   draw(c, time) {
     const a = this.tail, b = this.head, len = b - a;
     if (len < 1) return;
-    const n = Math.max(4, Math.ceil(len / (this.solid ? 3 : this.on && this.landed ? 9 : 6))), line = [];
+    const n = Math.max(4, Math.ceil(len / (this.solid ? 3 * Math.min(2, Stream.rough) : this.on && this.landed ? 9 * Stream.rough : 6 * Math.min(3, Stream.rough)))), line = [];
     for (let i = 0; i <= n; i++) { const y = a + len * i / n; line.push([y, ...this.edge(y, time)]); }
     const side = (k, m) => line.forEach(([y, x, h], i) => i ? c.lineTo(x + h * k, y) : m ? c.moveTo(x + h * k, y) : c.lineTo(x + h * k, y)), back = k => { for (let i = n; i >= 0; i--) c.lineTo(line[i][1] + line[i][2] * k, line[i][0]); };
     c.beginPath(); side(-1, true); back(1); c.closePath();
@@ -50,6 +51,6 @@ class Stream {
       c.fillStyle = this.dark; c.fill();
       for (const [k0, k1, col] of [[-.72, .56, this.shade], [-.42, -.12, this.light]]) { c.fillStyle = col; c.beginPath(); side(k0, true); back(k1); c.closePath(); c.fill(); }
     }
-    if (this.w > 5) { c.save(); c.globalAlpha *= .5; c.fillStyle = '#fff'; c.beginPath(); side(-.46, true); for (let i = n; i >= 0; i--) { const q = line[i]; c.lineTo(q[1] + q[2] * (-.46 + .2 * Math.max(0, Math.sin(q[0] * .021 - time * 9 + this.f))), q[0]); } c.closePath(); c.fill(); c.restore(); }
+    if (this.w > 5 && Stream.rough < 3) { c.save(); c.globalAlpha *= .5; c.fillStyle = '#fff'; c.beginPath(); side(-.46, true); for (let i = n; i >= 0; i--) { const q = line[i]; c.lineTo(q[1] + q[2] * (-.46 + .2 * Math.max(0, Math.sin(q[0] * .021 - time * 9 + this.f))), q[0]); } c.closePath(); c.fill(); c.restore(); }
   }
 }

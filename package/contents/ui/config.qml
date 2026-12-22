@@ -54,7 +54,9 @@ Kirigami.FormLayout {
     QQC2.SpinBox {
         Kirigami.FormData.label: "Strahlen:"
         from: 0
-        to: 16
+        to: 2147483647      // größte Zahl, die Qt hier kennt: keine Obergrenze
+        editable: true
+        Layout.preferredWidth: Kirigami.Units.gridUnit * 8
         value: root.cfg_Jets
         onValueModified: root.cfg_Jets = value
     }

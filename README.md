@@ -2,7 +2,7 @@
 
 ![Vorschau](docs/vorschau.jpg)
 
-Ein lebendiges Farbbecken für den Desktop: Strahlen fallen von oben, Farben mischen sich in langsamen Wirbeln, Kleckse hüpfen herum, und ein Oktopus wohnt im Wasser. Fährst du mit der Maus durchs Wasser, rührst du es um. Ein Linksklick auf den Desktop spritzt neue Farbe hinein.
+Ein lebendiges Farbbecken für den Desktop: Strahlen fallen von oben, Farben mischen sich in langsamen Wirbeln, Kleckse hüpfen herum, und ein Oktopus wohnt im Wasser. Fährst du mit der Maus durchs Wasser, rührst du es um, ganz ohne Taste. Ein Linksklick auf den Desktop spritzt neue Farbe hinein.
 
 Gemacht für CachyOS und andere Arch-Systeme mit **Plasma 6**. Die Flüssigkeit stammt aus dem Startmenü des Spiels [„Platsch“](https://github.com/Axsel1-eins/water-sort-puzzle). Alles läuft auf deinem Rechner, ohne Internet.
 
@@ -31,8 +31,8 @@ Alle stehen im selben Fenster, in dem du den Hintergrund auswählst.
 | Einstellung | Bedeutung | Vorgabe |
 |---|---|---|
 | Füllhöhe | wie hoch das Becken steht | 45 % |
-| Mischstärke | 0 %: Farben bleiben getrennt; je höher, desto stärker rühren die Wirbel | 40 % |
-| Strahlen | so viele fallen höchstens gleichzeitig | 8 |
+| Mischstärke | 0 %: Farben bleiben getrennt, auch unter der Maus; je höher, desto stärker und weicher mischen Wirbel und Maus | 40 % |
+| Strahlen | so viele fallen gleichzeitig, ohne Obergrenze; die Zahl lässt sich eintippen. Ab 16 kommen neue nur dazu, solange das Gerät flüssig mitkommt | 8 |
 | Kleckse, Oktopus | Bewohner an oder aus | an |
 | Maus | auf Bewegung und Linksklick reagieren | an |
 | Bilder je Sekunde | 20 bis 144 | 60 |

@@ -72,10 +72,8 @@ WallpaperItem {
     }
 
     /* ---- Maus ----
-       Über dem Hintergrund liegt die Ordneransicht mit den Symbolen, und beides hat eigene Regeln:
-       Bewegungen gehen von ihr nur an ihre Vorfahren weiter, darum hängt dieser Beobachter am Inhalt des Fensters.
-       Einen Klick sieht nur, wer vor ihr an der Reihe ist, darum liegt dafür eine durchsichtige Ebene ganz oben.
-       Beide sehen nur zu und halten nichts auf: Symbole, Auswahlrahmen und Rechtsklick arbeiten wie immer. */
+       Über dem Hintergrund liegt die Ordneransicht mit den Symbolen. Sie kann Bewegungen für sich behalten, darum liegen zwei
+       durchsichtige Ebenen über allem. Beide sehen nur zu und halten nichts auf: Symbole, Auswahlrahmen und Rechtsklick arbeiten wie immer. */
     MouseArea {             // hält Bewegungen von der Webansicht fern, wenn keine Ordneransicht da ist
         anchors.fill: parent
         acceptedButtons: Qt.NoButton
@@ -84,7 +82,6 @@ WallpaperItem {
 
     property var watchers: []
     property point pointer
-    property bool pressed: false
 
     function detach() {
         watchers.forEach(w => w.destroy());
@@ -96,9 +93,7 @@ WallpaperItem {
         if (!window || !configuration.Mouse) {
             return;
         }
-        const moves = hover.createObject(null);
-        moves.parent = window.contentItem;
-        watchers = [moves, press.createObject(window.contentItem)];
+        watchers = [hover.createObject(window.contentItem), press.createObject(window.contentItem)];
     }
     function at(scene) {
         return root.mapFromItem(null, scene.x, scene.y);
@@ -108,26 +103,32 @@ WallpaperItem {
         if (!send.running) {
             send.start();
         }
+        idle.restart();
     }
     readonly property var mouseHome: [root.Window.window, configuration.Mouse]
     onMouseHomeChanged: attach()
     Component.onCompleted: attach()
     Component.onDestruction: detach()
 
+    // Qt fragt bei jeder Bewegung zuerst die oberste Ebene, ob der Zeiger in ihr liegt. Sie merkt sich die Stelle und sagt immer Nein.
+    // So braucht es keine gedrückte Taste, und alles darunter bekommt die Bewegung trotzdem.
     Component {
         id: hover
-        HoverHandler {
-            onPointChanged: {
-                if (hovered) {
-                    root.moved(point.scenePosition);
+        Item {
+            id: layer
+            property point last: Qt.point(-1, -1)
+            anchors.fill: parent
+            z: 1000001
+            containmentMask: QtObject {
+                function contains(point: point): bool {
+                    if (point.x !== layer.last.x || point.y !== layer.last.y) {
+                        layer.last = point;
+                        root.moved(layer.mapToItem(null, point.x, point.y));
+                    }
+                    return false;
                 }
             }
-            onHoveredChanged: {
-                if (!hovered && !root.pressed) {
-                    send.stop();
-                    root.call("leave()");
-                }
-            }
+            HoverHandler {}     // ohne ihn fragt Qt diese Ebene nicht
         }
     }
     Component {
@@ -143,7 +144,6 @@ WallpaperItem {
                     }
                 }
                 onActiveChanged: {
-                    root.pressed = active;
                     if (active) {
                         const p = root.at(point.scenePosition);
                         root.call("down(" + p.x + "," + p.y + ")");
@@ -156,5 +156,10 @@ WallpaperItem {
         id: send
         interval: 16
         onTriggered: root.call("move(" + root.pointer.x + "," + root.pointer.y + ")")
+    }
+    Timer {                 // Zeiger ruht oder ist woanders
+        id: idle
+        interval: 1500
+        onTriggered: root.call("leave()")
     }
 }

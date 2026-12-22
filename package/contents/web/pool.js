@@ -10,11 +10,12 @@ class Basin extends Tank {
 
   /* Mischstärke 0 bis 100. Gemischt wird wie in einem Glas, in dem man rührt: Langsame Wirbel falten die Farben ineinander (flow),
      und an den feinen Schlieren verlaufen sie (stir, im Farbbild von dye.js). blend, der Farbtausch der Teilchen, ist allein fast unsichtbar.
-     Unter .0004 rundet die Grafikkarte die Farben blass, darum der Sprung. part: blasse Schlieren trennen sich wieder, sonst würde alles einfarbig. */
+     Unter .0004 rundet die Grafikkarte die Farben blass, darum der Sprung. part: blasse Schlieren trennen sich wieder, sonst würde alles einfarbig.
+     Je stärker gemischt wird, desto schwächer muss part sein, sonst heben sich beide auf. Auch die Maus (might) richtet sich danach. */
   tune() {
-    const k = Opts.mix / 100; this.flow = 120 * Math.sqrt(k);
+    const k = Opts.mix / 100; this.flow = 190 * k; this.might = Math.min(3, k / .4);
     if (!k) { this.blend = .00004; this.stir = 0; this.part = .07; return; }
-    this.blend = .0008 * 12 ** k; this.stir = .0004 * 3 ** k; this.part = .085 + .03 * k;
+    this.blend = .0008 * 40 ** k; this.stir = .0004 * Math.exp(4.3 * k ** 2.5); this.part = .097 - .08 * clamp((k - .4) / .6, 0, 1);
   }
   whirl(dt) {                                             // sechs träge Wirbel, die kommen und gehen
     if (!this.flow || !this.n) return;
@@ -29,8 +30,8 @@ class Basin extends Tank {
      seit dem letzten Schritt zählt, sonst bliebe bei schnellen Zügen eine Punktreihe. age macht die Teilchen frisch: dye.js übernimmt dann ihre Farbe. */
   brush(dt) {
     const f = this.finger, h = this.trail; this.trail = f && { x: f.x, y: f.y }; if (!f || !h) return;
-    const ux = f.x - h.x, uy = f.y - h.y, way = Math.hypot(ux, uy); if (way < .5) return;
-    const R = f.r * 1.15, R2 = R * R, k = 1 - Math.exp(-way / 18), steps = Math.min(12, Math.ceil(way / (R * .7)));
+    const ux = f.x - h.x, uy = f.y - h.y, way = Math.hypot(ux, uy); if (way < .5 || !this.might) return;
+    const R = f.r * 1.15, R2 = R * R, k = 1 - Math.exp(-way / 18 * this.might), steps = Math.min(12, Math.ceil(way / (R * .7)));
     for (let m = 1; m <= steps; m++) {
       const cx = h.x + ux * m / steps, cy = h.y + uy * m / steps, near = []; let a = 0, b = 0, c = 0, w = 0;
       for (let i = 0; i < this.n; i++) { const dx = this.x[i] - cx, dy = this.y[i] - cy, d = dx * dx + dy * dy; if (d < R2) { const g = 1 - d / R2; near.push(i, g); a += this.r[i] * g; b += this.ye[i] * g; c += this.b[i] * g; w += g; } }
@@ -45,7 +46,7 @@ class Basin extends Tank {
   /* Farbquellen am Grund: Reine Farbe steigt auf und wird von den Wirbeln mitgenommen. Ohne sie wäre das Becken nach zwei Minuten einfarbig. */
   bloom(dt) {
     if (!this.flow || !this.n) return;
-    const S = this.springs || (this.springs = []), many = 1 + Math.round(2 * Opts.mix / 100);
+    const S = this.springs || (this.springs = []), many = Opts.mix < 20 ? 1 : 2;
     while (S.length < many) S.push({ t: 0, life: 0 });
     S.length = many;
     for (const e of S) {
@@ -69,10 +70,10 @@ class Basin extends Tank {
   add(area) { this.owed = Math.min(this.owed + area, this.area * 20); }      // so viel Farbe steht dem nächsten Strahl zu
   hit(q, dt) {                                            // laufender Strahl: neue Teilchen mit seinem Schwung
     const p = paintOf(q.c), w = q.wide, x = q.foot, y = this.surface(x), v = Math.min(360, q.speed(y));
-    if (!q.wet) { q.wet = true; this.splash(x, Math.min(300, 60 + w * 14), 6 + w * .6); }
-    q.due = Math.min(4, (q.due || 0) + Math.min(this.owed / this.area, w * 26 * dt / this.area));
+    if (!q.wet) { q.wet = true; this.splash(x, Math.min(300, 60 + w * 14) / Acts.crowd, 6 + w * .6); }
+    q.due = Math.min(4, (q.due || 0) + Math.min(this.owed / this.area, w * 26 * dt / this.area / Acts.crowd));
     for (; q.due >= 1 && this.owed >= this.area; q.due--) { this.owed -= this.area; this.add1(x + rand(-.45, .45) * w, y - rand(2, 8), rand(-20, 20), v, p); }
-    if (Math.random() < dt * w * .35) this.kick(x, y, w * 1.2, 90 + w * 6);
+    if (Math.random() < dt * w * .35 / Acts.crowd) this.kick(x, y, w * 1.2, 90 + w * 6);
   }
   kick(x, y, r, force) {                                  // ein paar Tropfen springen hoch
     if (!this.n) return;

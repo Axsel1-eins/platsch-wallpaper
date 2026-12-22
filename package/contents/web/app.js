@@ -41,6 +41,7 @@ function frame(now) {
   if (now < due - 1) return;                              // Bildrate begrenzen, im Mittel genau
   due = Math.max(due + 1000 / Pace.fps, now - 1000 / Pace.fps);
   const gap = now - last, dt = clamp(gap / 1000, 0, .05), t0 = performance.now(); last = now; advance(dt);
+  Acts.gap += (Math.min(gap, 200) - Acts.gap) * .05;
   const ms = performance.now() - t0; Platsch.ms += (ms - Platsch.ms) * .05; if (Pace.note(ms, gap)) sharpen();
 }
 
@@ -48,11 +49,13 @@ const Platsch = window.Platsch = {
   ms: 0,                                                  // Rechenzeit je Bild im Mittel
   set(o) {
     const num = (k, a, b) => { const v = Number(o[k]); if (o[k] !== undefined && Number.isFinite(v)) Opts[k] = clamp(Math.round(v), a, b); }, yes = k => { if (o[k] !== undefined) Opts[k] = o[k] === true || o[k] === 'true' || o[k] === '1'; };
-    num('fps', 20, 144); num('fill', 10, 90); num('jets', 0, 16); num('mix', 0, 100); yes('blobs'); yes('octo'); yes('mouse');
+    const jets = Opts.jets;
+    num('fps', 20, 144); num('fill', 10, 90); num('jets', 0, Infinity); num('mix', 0, 100); yes('blobs'); yes('octo'); yes('mouse');
     if (o.quality !== undefined) { const q = clamp(Number(o.quality) | 0, 0, 3); if (q !== Pace.least || !this.ready) { Pace.start(q); if (this.ready) sharpen(); } this.ready = true; }
+    if (Opts.jets < jets && Pace.full > Pace.least) { Pace.start(Pace.least); sharpen(); }      // weniger Strahlen: wieder fein rechnen
     if (!Opts.blobs) { Tinto.drop(); Blobs.list = []; Blobs.sync(); } if (!Opts.octo) Tinto.leave(); if (!Opts.mouse) this.leave();
   },
-  pause(on) { if (on === paused) return; paused = on; cancelAnimationFrame(handle); if (!on) { last = performance.now(); due = 0; Pace.rest(); handle = requestAnimationFrame(frame); } },
+  pause(on) { if (on === paused) return; paused = on; cancelAnimationFrame(handle); if (!on) { last = performance.now(); due = 0; Acts.gap = 16; Pace.rest(); handle = requestAnimationFrame(frame); } },
   move(x, y) { if (!Opts.mouse || paused) return; x /= view.zoom; y /= view.zoom; Touch.move(x, y); Scene.move(x, y); },
   down(x, y) { if (!Opts.mouse || paused) return; Scene.down(x / view.zoom, y / view.zoom); },
   leave() { Touch.lift(); Scene.last = null; }
