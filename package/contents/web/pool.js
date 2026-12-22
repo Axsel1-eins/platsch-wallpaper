@@ -25,6 +25,23 @@ class Basin extends Tank {
       for (let i = 0; i < this.n; i++) { const dx = this.x[i] - e.x, dy = this.y[i] - e.y, q = (dx * dx + dy * dy) / r2; if (q < 1) { const k = a * (1 - q); this.vx[i] -= dy * k; this.vy[i] += dx * k; } }
     }
   }
+  /* Umrühren mit der Maus: Wo sie zieht, verlaufen die Farben wie unter einem Pinsel ineinander. Je schneller, desto mehr. Der ganze Weg
+     seit dem letzten Schritt zählt, sonst bliebe bei schnellen Zügen eine Punktreihe. age macht die Teilchen frisch: dye.js übernimmt dann ihre Farbe. */
+  brush(dt) {
+    const f = this.finger, h = this.trail; this.trail = f && { x: f.x, y: f.y }; if (!f || !h) return;
+    const ux = f.x - h.x, uy = f.y - h.y, way = Math.hypot(ux, uy); if (way < .5) return;
+    const R = f.r * 1.15, R2 = R * R, k = 1 - Math.exp(-way / 18), steps = Math.min(12, Math.ceil(way / (R * .7)));
+    for (let m = 1; m <= steps; m++) {
+      const cx = h.x + ux * m / steps, cy = h.y + uy * m / steps, near = []; let a = 0, b = 0, c = 0, w = 0;
+      for (let i = 0; i < this.n; i++) { const dx = this.x[i] - cx, dy = this.y[i] - cy, d = dx * dx + dy * dy; if (d < R2) { const g = 1 - d / R2; near.push(i, g); a += this.r[i] * g; b += this.ye[i] * g; c += this.b[i] * g; w += g; } }
+      if (near.length < 6) continue; const all = [a / w, b / w, c / w];
+      for (let j = 0; j < near.length; j += 2) {
+        const i = near[j], g = Math.min(1, near[j + 1] * 1.5) * k, q = blend([this.r[i], this.ye[i], this.b[i]], all, g);
+        this.r[i] = q[0]; this.ye[i] = q[1]; this.b[i] = q[2]; this.top[i] = Math.max(...q); this.age[i] = Math.max(this.age[i], this.time - .3 * (1 - Math.min(1, near[j + 1] * 2)));
+      }
+    }
+    this.calm = 0;
+  }
   /* Farbquellen am Grund: Reine Farbe steigt auf und wird von den Wirbeln mitgenommen. Ohne sie wäre das Becken nach zwei Minuten einfarbig. */
   bloom(dt) {
     if (!this.flow || !this.n) return;
@@ -66,10 +83,10 @@ class Basin extends Tank {
   step(dt) {
     this.fit(); this.tune(); this.wait = Math.min(this.wait + dt, .05);
     const at = Touch.finger;
-    this.finger = at ? { x: at.x, y: at.y, vx: at.vx, vy: at.vy, r: Math.max(34, 26 + Math.hypot(at.vx, at.vy) * .03) } : null;
+    this.finger = at ? { x: at.x, y: at.y, vx: at.vx, vy: at.vy, r: Math.max(48, 40 + Math.hypot(at.vx, at.vy) * .035) } : null;
     this.movers = Blobs.movers;
     this.most = Math.min(this.cap, Math.floor(this.high * view.cw / this.area));
-    while (this.wait >= this.TICK) { this.wait -= this.TICK; this.tide(); this.whirl(this.TICK); this.bloom(this.TICK); super.step(this.TICK, 0, 1000, this.stir); }
+    while (this.wait >= this.TICK) { this.wait -= this.TICK; this.tide(); this.whirl(this.TICK); this.bloom(this.TICK); this.brush(this.TICK); super.step(this.TICK, 0, 1000, this.stir); }
   }
   tide() {                                                // zu viel läuft unten ab, fehlt etwas, quillt es unten herein
     const k = Math.ceil(this.cap / 130);

@@ -103,6 +103,12 @@ WallpaperItem {
     function at(scene) {
         return root.mapFromItem(null, scene.x, scene.y);
     }
+    function moved(scene) {
+        pointer = at(scene);
+        if (!send.running) {
+            send.start();
+        }
+    }
     readonly property var mouseHome: [root.Window.window, configuration.Mouse]
     onMouseHomeChanged: attach()
     Component.onCompleted: attach()
@@ -113,10 +119,7 @@ WallpaperItem {
         HoverHandler {
             onPointChanged: {
                 if (hovered) {
-                    root.pointer = root.at(point.scenePosition);
-                    if (!send.running) {
-                        send.start();
-                    }
+                    root.moved(point.scenePosition);
                 }
             }
             onHoveredChanged: {
@@ -134,6 +137,11 @@ WallpaperItem {
             z: 1000000
             PointHandler {
                 acceptedButtons: Qt.LeftButton
+                onPointChanged: {       // mit gedrückter Taste meldet Qt keine Hover-Bewegung, also von hier
+                    if (active) {
+                        root.moved(point.scenePosition);
+                    }
+                }
                 onActiveChanged: {
                     root.pressed = active;
                     if (active) {
