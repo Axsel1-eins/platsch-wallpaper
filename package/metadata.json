@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Authors": [{ "Name": "Axsel1-eins" }],
+        "Description": "Living pool of colour with drops and an octopus that reacts to the mouse",
+        "Description[de]": "Lebendiges Farbbecken mit Klecksen und Oktopus, reagiert auf die Maus",
+        "Icon": "preferences-desktop-wallpaper",
+        "Id": "io.github.axsel1eins.platsch",
+        "Name": "Platsch",
+        "Version": "1.0.0",
+        "Website": "https://github.com/Axsel1-eins/platsch-wallpaper"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

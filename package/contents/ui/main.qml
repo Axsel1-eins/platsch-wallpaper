@@ -1,0 +1,152 @@
+import QtQuick
+import QtQuick.Window
+import QtWebEngine
+import org.kde.plasma.plasmoid
+
+WallpaperItem {
+    id: root
+
+    readonly property var settings: ({
+        fps: configuration.Fps,
+        quality: configuration.Quality,
+        fill: configuration.Fill,
+        jets: configuration.Jets,
+        mix: configuration.Mix,
+        blobs: configuration.Blobs,
+        octo: configuration.Octo,
+        mouse: configuration.Mouse
+    })
+    readonly property bool paused: configuration.PauseCovered && watch.item !== null && watch.item.covered
+    property bool ready: false
+    property int crashes: 0
+
+    function call(code) {
+        if (ready) {
+            web.runJavaScript("window.Platsch && Platsch." + code);
+        }
+    }
+    onSettingsChanged: call("set(" + JSON.stringify(settings) + ")")
+    onPausedChanged: call("pause(" + paused + ")")
+
+    Rectangle {
+        anchors.fill: parent
+        color: "#24134f"
+    }
+
+    WebEngineView {
+        id: web
+        anchors.fill: parent
+        enabled: false      // nimmt selbst keine Klicks an, darum bleibt der Rechtsklick beim Desktop-Menü
+        audioMuted: true
+        backgroundColor: "#24134f"
+        settings.showScrollBars: false
+
+        onLoadingChanged: info => {
+            root.ready = info.status === WebEngineView.LoadSucceededStatus;
+            root.call("set(" + JSON.stringify(root.settings) + ")");
+            root.call("pause(" + root.paused + ")");
+        }
+        onContextMenuRequested: request => request.accepted = true
+        onRenderProcessTerminated: {
+            root.ready = false;
+            if (root.crashes++ < 3) {
+                revive.start();
+            }
+        }
+        Component.onCompleted: {
+            const query = Object.keys(root.settings).map(k => k + "=" + root.settings[k]).join("&");
+            url = Qt.resolvedUrl("../web/index.html") + "?" + query;
+        }
+    }
+    Timer {
+        id: revive
+        interval: 3000
+        onTriggered: web.reload()
+    }
+
+    Loader {
+        id: watch
+        active: root.configuration.PauseCovered
+        source: "WindowWatch.qml"
+        onLoaded: item.screenGeometry = Qt.binding(() => Qt.rect(root.Screen.virtualX, root.Screen.virtualY, root.Screen.width, root.Screen.height))
+    }
+
+    /* ---- Maus ----
+       Über dem Hintergrund liegt die Ordneransicht mit den Symbolen, und beides hat eigene Regeln:
+       Bewegungen gehen von ihr nur an ihre Vorfahren weiter, darum hängt dieser Beobachter am Inhalt des Fensters.
+       Einen Klick sieht nur, wer vor ihr an der Reihe ist, darum liegt dafür eine durchsichtige Ebene ganz oben.
+       Beide sehen nur zu und halten nichts auf: Symbole, Auswahlrahmen und Rechtsklick arbeiten wie immer. */
+    MouseArea {             // hält Bewegungen von der Webansicht fern, wenn keine Ordneransicht da ist
+        anchors.fill: parent
+        acceptedButtons: Qt.NoButton
+        hoverEnabled: true
+    }
+
+    property var watchers: []
+    property point pointer
+    property bool pressed: false
+
+    function detach() {
+        watchers.forEach(w => w.destroy());
+        watchers = [];
+    }
+    function attach() {
+        detach();
+        const window = root.Window.window;
+        if (!window || !configuration.Mouse) {
+            return;
+        }
+        const moves = hover.createObject(null);
+        moves.parent = window.contentItem;
+        watchers = [moves, press.createObject(window.contentItem)];
+    }
+    function at(scene) {
+        return root.mapFromItem(null, scene.x, scene.y);
+    }
+    readonly property var mouseHome: [root.Window.window, configuration.Mouse]
+    onMouseHomeChanged: attach()
+    Component.onCompleted: attach()
+    Component.onDestruction: detach()
+
+    Component {
+        id: hover
+        HoverHandler {
+            onPointChanged: {
+                if (hovered) {
+                    root.pointer = root.at(point.scenePosition);
+                    if (!send.running) {
+                        send.start();
+                    }
+                }
+            }
+            onHoveredChanged: {
+                if (!hovered && !root.pressed) {
+                    send.stop();
+                    root.call("leave()");
+                }
+            }
+        }
+    }
+    Component {
+        id: press
+        Item {
+            anchors.fill: parent
+            z: 1000000
+            PointHandler {
+                acceptedButtons: Qt.LeftButton
+                onActiveChanged: {
+                    root.pressed = active;
+                    if (active) {
+                        const p = root.at(point.scenePosition);
+                        root.call("down(" + p.x + "," + p.y + ")");
+                    }
+                }
+            }
+        }
+    }
+    Timer {                 // höchstens eine Meldung je Bild, auch bei Mäusen mit 1000 Hertz
+        id: send
+        interval: 16
+        onTriggered: root.call("move(" + root.pointer.x + "," + root.pointer.y + ")")
+    }
+}

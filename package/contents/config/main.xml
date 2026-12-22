@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+      http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="Fps" type="Int"><label>Bilder je Sekunde</label><default>60</default><min>20</min><max>144</max></entry>
+    <entry name="Quality" type="Int"><label>Sparstufe, bei der begonnen wird (0 bis 3)</label><default>0</default><min>0</min><max>3</max></entry>
+    <entry name="Fill" type="Int"><label>Füllhöhe in Prozent</label><default>45</default><min>10</min><max>90</max></entry>
+    <entry name="Jets" type="Int"><label>Zahl der Strahlen</label><default>8</default><min>0</min><max>16</max></entry>
+    <entry name="Mix" type="Int"><label>Mischstärke in Prozent</label><default>40</default><min>0</min><max>100</max></entry>
+    <entry name="Blobs" type="Bool"><label>Kleckse zeigen</label><default>true</default></entry>
+    <entry name="Octo" type="Bool"><label>Oktopus zeigen</label><default>true</default></entry>
+    <entry name="Mouse" type="Bool"><label>Auf die Maus reagieren</label><default>true</default></entry>
+    <entry name="PauseCovered" type="Bool"><label>Pause bei maximiertem oder Vollbild-Fenster</label><default>true</default></entry>
+  </group>
+</kcfg>
