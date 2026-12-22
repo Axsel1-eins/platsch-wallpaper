@@ -54,26 +54,28 @@ const Acts = {
     Fluid.step(DT);
   },
   drizzle() {
-    this.shed(); const crowd = this.crowd;
+    this.steer(); const crowd = this.crowd;
     for (const [list, flow, most] of [[this.rain, 34, this.most], [this.back, 12, this.mostBack]]) list.forEach((q, i) => { if (!q.on) return; q.left -= DT; Pool.add(q.w * flow * DT * Math.max(1, view.cw * view.ch / 3e5) / crowd); if (q.left <= 0 || i >= most) q.on = false; });
     this.next = this.feed(this.rain, this.most, this.next, 7, () => rand(.4, 1.4), () => this.pour(this.rain, this.most, rand(9, 15), 70, rand(4, 8)));
     this.nextBack = this.feed(this.back, this.mostBack, this.nextBack, 10, () => rand(.25, .8), () => this.pour(this.back, this.mostBack, rand(4, 8), 30, rand(3.5, 8)));
   },
   /* Wie viele Strahlen fallen, ist nicht begrenzt. Bis usual reicht der ruhige Takt, darüber kommen sie entsprechend schneller nach.
-     Ab 16 kommen neue nur dazu, solange das Gerät mitkommt, und wird es doch zu viel, versiegen die ältesten: so viele wie möglich, ohne zu ruckeln.
+     Bis 40 fallen immer alle. Darüber wächst allow langsam, solange das Gerät mitkommt, und sinkt langsam, wenn nicht. Kein Strahl wird dafür
+     abgestellt: Jeder fällt zu Ende, es kommen nur weniger nach. So bleibt der Regen gleichmäßig.
      crowd: Viele Strahlen teilen sich Farbe und Wucht, sonst würden sie das Becken an die Decke drücken. */
   gap: 16,
   get count() { return this.rain.length + this.back.length; },
   get crowd() { return Math.max(1, this.count / 16); },
-  load() { const goal = 1000 / Math.min(60, Pace.fps); return Math.max(Platsch.ms / goal / .46, this.gap / goal / 1.2); },      // über 1: das Gerät ist ausgelastet
-  get room() { return this.count < 16 || this.load() < 1; },
-  shed() {
-    if (this.count <= 16 || this.load() < 1.1) return;
-    for (const list of [this.rain, this.back]) { let k = 1 + list.length * .02; for (const q of list) if (q.on && k-- > 0) q.on = false; }
+  load() { const goal = 1000 / Math.min(60, Pace.fps); return Math.max(Platsch.ms / goal / (Pace.full > 2 ? .72 : .46), this.gap / goal / 1.2); },      // über 1: das Gerät ist ausgelastet
+  allow: 40,
+  steer() {
+    const n = this.count, load = this.load();
+    if (load < .9) { if (n > this.allow * .85) this.allow *= 1 + .2 * DT; }
+    else if (load > 1.1) this.allow = Math.max(40, Math.min(this.allow, Math.max(this.allow * (1 - .08 * DT), n * .85)));
   },
   feed(list, most, wait, usual, pause, pour) {
     wait -= DT; const k = Math.max(1, most / usual * 1.3);
-    for (let i = 1 + list.length * .012; wait <= 0 && i > 0; i--) { wait += pause() / k; if (this.room) pour(); }
+    for (let i = 1 + list.length * .012; wait <= 0 && i > 0; i--) { wait += pause() / k; if (this.count < this.allow) pour(); }
     return Math.max(wait, -.05);
   },
   pour(list, most, w, gap, left) {                        // neuer Strahl an einer freien Stelle, sonst später noch einmal

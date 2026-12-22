@@ -32,7 +32,7 @@ Alle stehen im selben Fenster, in dem du den Hintergrund auswählst.
 |---|---|---|
 | Füllhöhe | wie hoch das Becken steht | 45 % |
 | Mischstärke | 0 %: Farben bleiben getrennt, auch unter der Maus; je höher, desto stärker und weicher mischen Wirbel und Maus | 40 % |
-| Strahlen | so viele fallen gleichzeitig, ohne Obergrenze; die Zahl lässt sich eintippen. Ab 16 kommen neue nur dazu, solange das Gerät flüssig mitkommt | 8 |
+| Strahlen | so viele fallen gleichzeitig, ohne Obergrenze; die Zahl lässt sich eintippen. Über 40 kommen nur so viele dazu, wie das Gerät flüssig schafft | 8 |
 | Kleckse, Oktopus | Bewohner an oder aus | an |
 | Maus | auf Bewegung und Linksklick reagieren | an |
 | Bilder je Sekunde | 20 bis 144 | 60 |
